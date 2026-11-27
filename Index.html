@@ -9,10 +9,10 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 <style>
     :root {
-        --bg-app: #F1F5F9; 
+        --bg-app: #F4F2FA; 
         --bg-card: #FFFFFF; 
         --bg-panel: #FFFFFF;
-        --bg-inner-pill: #F8FAFC; 
+        --bg-inner-pill: #F8F7FC; 
         
         --primary-grad: #2563EB; 
         --primary: #2563EB; 
@@ -1313,7 +1313,7 @@
 </div>
 
 <script>
-    const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbxyfRuptpxKHmZQk-xR7ChZspSjR2Wm65cpFvLtxcMYSWkE35U3dai7htmm3XZSLh0EKg/exec";
+    const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbz4q5w9Lz8xWhZtNhkIP_u4I6_rVn9D2IhsqMHEehTSa_0Qul95ZX4dVH8HDCUt0rUX/exec";
     let dataProdukGlobal = []; 
     let dataOrderGlobal = []; 
     let dataLaporanGlobal = []; 
@@ -1329,14 +1329,18 @@
         return localStorage.getItem('username') || "Anonim";
     }
 
+    // ==========================================
+    // LOGIKA RBAC (HAK AKSES PRESISI)
+    // ==========================================
     function terapkanHakAkses(role) {
         if (!role || role === "undefined" || role === "null") {
             role = "Admin";
             localStorage.setItem('userRole', 'Admin');
         }
 
+        // Normalisasi format role (menghapus spasi dan tanda minus)
         let rawRole = role.toString().trim();
-        let userRole = rawRole.toLowerCase().replace(/[\s\-_]/g, ""); // admin, owner, kasir, produksi
+        let userRole = rawRole.toLowerCase().replace(/[\s\-_]/g, "");
         let username = getSessionUser();
         
         document.getElementById('displayUserRole').innerText = rawRole;
@@ -1347,14 +1351,12 @@
             avatarEl.innerText = username.charAt(0).toUpperCase();
         }
 
-        // Elemen Tab Sidebar
         let tabDash = document.getElementById('btnTabDashboard');
         let tabOrder = document.getElementById('btnTabOrder');
         let tabUkuran = document.getElementById('btnTabUkuran');
         let tabUpdate = document.getElementById('btnTabUpdate');
         let tabLaporan = document.getElementById('btnTabLaporan');
 
-        // Elemen Kelola di Tab Update
         let wrapRiwayatBayar = document.getElementById('wrapperRiwayatBayar');
         let wrapKelolaBayar = document.getElementById('wrapperKelolaBayar');
         let wrapKelolaProduksi = document.getElementById('wrapperKelolaProduksi');
@@ -1363,84 +1365,43 @@
         let btnWA = document.getElementById('btnAksiWA');
         let btnSPK = document.getElementById('btnAksiSPK');
         let lblTextUpdate = document.getElementById('lblTextTabUpdate');
+        let lblIconUpdate = document.getElementById('lblIconTabUpdate');
         let greetingSub = document.getElementById('greetingSub');
 
-        // Reset default tampilan
-        [tabDash, tabOrder, tabUkuran, tabUpdate, tabLaporan].forEach(el => el.style.display = "none");
-        [wrapRiwayatBayar, wrapKelolaBayar, wrapKelolaProduksi, colStatusBayar, btnNota, btnWA, btnSPK].forEach(el => el.style.display = "none");
-        lblTextUpdate.innerText = "Bayar & Produksi";
+        if (lblTextUpdate) lblTextUpdate.innerText = "Bayar & Produksi";
+        if (lblIconUpdate) {
+            lblIconUpdate.className = "ph ph-scissors";
+            lblIconUpdate.innerText = "";
+        }
 
-        // ------------------------------------------
-        // 1. ADMIN (Akses Penuh / Full Access)
-        // ------------------------------------------
-        if (userRole === "admin") {
+        if (userRole === "superadmin") {
             tabDash.style.display = "flex";
             tabOrder.style.display = "flex";
             tabUkuran.style.display = "flex";
             tabUpdate.style.display = "flex";
             tabLaporan.style.display = "flex";
 
-            wrapRiwayatBayar.style.display = "block";
-            wrapKelolaBayar.style.display = "block";
-            wrapKelolaProduksi.style.display = "block";
-            colStatusBayar.style.display = "block";
-            btnNota.style.display = "block";
-            btnWA.style.display = "block";
-            btnSPK.style.display = "block";
+            if (wrapRiwayatBayar) wrapRiwayatBayar.style.display = "block";
+            if (wrapKelolaBayar) wrapKelolaBayar.style.display = "block";
+            if (wrapKelolaProduksi) wrapKelolaProduksi.style.display = "block";
+            if (colStatusBayar) colStatusBayar.style.display = "block";
+            if (btnNota) btnNota.style.display = "block";
+            if (btnWA) btnWA.style.display = "block";
+            if (btnSPK) btnSPK.style.display = "block";
 
-            greetingSub.innerText = "Akses Admin: Pengelolaan penuh operasional, pesanan & laporan";
+            greetingSub.innerText = "Akses Super Admin: Verifikasi data, tracking produksi, CRUD & laporan";
             bukaTab('tabDashboard');
 
-        // ------------------------------------------
-        // 2. OWNER (Monitoring Eksekutif & Keuangan)
-        // ------------------------------------------
-        } else if (userRole === "owner") {
-            tabDash.style.display = "flex";
-            tabLaporan.style.display = "flex";
+        } else {
+            tabDash.style.display = "none";
+            tabUpdate.style.display = "none";
+            tabLaporan.style.display = "none";
 
-            greetingSub.innerText = "Akses Owner: Monitoring metrik bisnis, keuangan & laporan";
-            bukaTab('tabDashboard');
-
-        // ------------------------------------------
-        // 3. KASIR (Order, Kas Masuk & Cetak Nota)
-        // ------------------------------------------
-        } else if (userRole === "kasir") {
             tabOrder.style.display = "flex";
-            tabUpdate.style.display = "flex";
+            tabUkuran.style.display = "flex";
 
-            lblTextUpdate.innerText = "Kasir & Pembayaran";
-            wrapRiwayatBayar.style.display = "block";
-            wrapKelolaBayar.style.display = "block";
-            colStatusBayar.style.display = "block";
-            btnNota.style.display = "block";
-            btnWA.style.display = "block";
-
-            // Kasir tidak mengatur meja jahit
-            wrapKelolaProduksi.style.display = "none";
-            btnSPK.style.display = "none";
-
-            greetingSub.innerText = "Akses Kasir: Input pesanan baru, penerimaan pembayaran & nota";
+            greetingSub.innerText = "Akses Admin: Entri pesanan baru & pencatatan ukuran pelanggan";
             bukaTab('tabOrder');
-
-        // ------------------------------------------
-        // 4. PRODUKSI (Ukuran, SPK & Update Pengerjaan)
-        // ------------------------------------------
-        } else if (userRole === "produksi") {
-            tabUkuran.style.display = "flex";
-            tabUpdate.style.display = "flex";
-
-            lblTextUpdate.innerText = "Alur Produksi";
-            wrapKelolaProduksi.style.display = "block";
-            btnSPK.style.display = "block";
-
-            // Tim penjahit tidak melihat nominal pembayaran / keuangan
-            wrapRiwayatBayar.style.display = "none";
-            wrapKelolaBayar.style.display = "none";
-            colStatusBayar.style.display = "none";
-            btnNota.style.display = "none";
-
-            greetingSub.innerText = "Akses Produksi: Pengisian ukuran pakaian, SPK & meja pengerjaan";
-            bukaTab('tabUkuran');
         }
     }
 

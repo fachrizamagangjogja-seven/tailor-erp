@@ -3,40 +3,40 @@
 // ==========================================
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action) {
-    let action = e.parameter.action;
-    let result = { status: "error", message: "Aksi GET tidak valid." };
-
-    try {
-      switch (action) {
-        case "getDashboard":
-          result = getDashboard();
-          break;
-        case "getProduk":
-          result = getProduk();
-          break;
-        case "getPendingOrders":
-          result = getPendingOrders();
-          break;
-        case "getMasterUkuran":
-          result = getMasterUkuran();
-          break;
-        case "getMasterStatuses":
-          result = getMasterStatuses();
-          break;
-        default:
-          result = { status: "error", message: `Aksi GET '${action}' tidak dikenali.` };
-      }
-    } catch(err) {
-      result = { status: "error", message: "Server Error: " + err.message };
-    }
-
-    return buildResponse(result.status, result.message, result.data);
+  if (!e || !e.parameter || !e.parameter.action) {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('TAILOR ERP - Versi 2')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('TAILOR ERP - Versi 1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+
+  var action = e.parameter.action;
+  
+  try {
+    switch (action) {
+      case "getDashboard":
+        result = getDashboard();
+        break;
+      case "getProduk":
+        result = getProduk();
+        break;
+      case "getPendingOrders":
+        result = getPendingOrders();
+        break;
+      case "getMasterUkuran":
+        result = getMasterUkuran();
+        break;
+      case "getMasterStatuses":
+        result = getMasterStatuses();
+        break;
+      default:
+        result = { status: "error", message: `Aksi GET '${action}' tidak dikenali.` };
+    }
+  } catch(err) {
+    result = { status: "error", message: "Server Error: " + err.message };
+  }
+
+  return buildResponse(result.status, result.message, result.data);
 }
 
 function doPost(e) {
@@ -79,9 +79,6 @@ function doPost(e) {
         result = cariRiwayatUkuran(payload);
         break;
       case "updateOrder":
-        // ========================================================
-        // VALIDASI SERVER: CEK STATUS LUNAS & CEK OVERPAYMENT
-        // ========================================================
         let noOrder = (payload.nomor_order || "").toString().trim();
         let nominalBayar = Number(payload.nominal_bayar) || 0;
         let tindakan = payload.tindakan_bayar || "Reguler";
@@ -113,7 +110,7 @@ function doPost(e) {
                   status: "error", 
                   message: "Gagal: Pesanan ini sudah berstatus LUNAS. Tidak dapat menerima pembayaran lagi." 
                 };
-                break;
+                break; 
               }
 
               if (nominalBayar > sisaTagihan) {
@@ -121,7 +118,7 @@ function doPost(e) {
                   status: "error", 
                   message: "Gagal: Nominal bayar (Rp " + nominalBayar.toLocaleString('id-ID') + ") melebihi sisa tagihan (Rp " + sisaTagihan.toLocaleString('id-ID') + ")." 
                 };
-                break;
+                break; 
               }
             }
           }
@@ -168,6 +165,7 @@ function getDashboard() {
 
   let data = sheetOrder.getDataRange().getValues();
 
+  // 1. Ambil peta nama customer asli dari sheet 01_CUSTOMERS
   let custMap = {};
   if (sheetCust) {
     let dCust = sheetCust.getDataRange().getValues();
@@ -261,6 +259,7 @@ function getDashboard() {
         prodCounts.siapDiambil++;
       }
 
+      // Hitung selisih deadline
       let deadlineRaw = row[4];
       let diffDays = 0;
       let deadlineTeks = "-";
@@ -313,7 +312,7 @@ function getDashboard() {
 
       semuaDeadline.push({
         noOrder: noOrder,
-        customer: namaCustomerAsli,
+        customer: namaCustomerAsli, // Nama manusia (Rifan)
         deadline: deadlineTeks,
         diffDays: diffDays,
         status: statusProd || "Proses",

@@ -14,6 +14,7 @@ function getDashboard() {
   let data = sheetOrder.getDataRange().getValues();
   let today = new Date();
   
+  // Deteksi prefix hari ini: misal "ORD-261006"
   let todayPrefix = "ORD-" + Utilities.formatDate(today, "GMT+7", "yyMMdd");
   let todayYmd = Utilities.formatDate(today, "GMT+7", "yyyy-MM-dd");
   let todayDmy = Utilities.formatDate(today, "GMT+7", "dd/MM/yyyy");
@@ -44,6 +45,7 @@ function getDashboard() {
     let statusProd = (row[8] || "").toString().trim();
     let sProdLower = statusProd.toLowerCase();
 
+    // A. HITUNG ORDER HARI INI 
     let tglOrderStr = (row[3] || "").toString();
     let tglCreatedStr = (row[19] || "").toString();
 
@@ -54,6 +56,7 @@ function getDashboard() {
       nominalHariIni += grandTotal;
     }
 
+    // B. HITUNG PESANAN AKTIF
     let isBatal = sProdLower.includes("batal");
     let isDiambil = sProdLower.includes("sudah diambil");
 
@@ -126,6 +129,7 @@ function getDashboard() {
   };
 }
 
+// 3. FUNGSI AMBIL DAFTAR PESANAN 
 function getPendingOrders() {
   let ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheetOrder = ss.getSheetByName("02_ORDERS");
@@ -222,6 +226,7 @@ function getPendingOrders() {
   return { status: "success", data: list };
 }
 
+// 4. FUNGSI ORDER BARU DENGAN UPLOAD GOOGLE DRIVE
 function buatOrderBaru(p) {
   let lock = LockService.getScriptLock();
   try {
@@ -368,7 +373,7 @@ function buatOrderBaru(p) {
   }
 }
 
-// FUNGSI UPDATE ORDER (Bayar & Status Meja Jahit)
+// 5. FUNGSI UPDATE ORDER (Bayar & Status Meja Jahit)
 function updateOrder(payload) {
   let ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheetOrder = ss.getSheetByName("02_ORDERS");
@@ -436,7 +441,7 @@ function updateOrder(payload) {
 function getProduk() {
   let ss = SpreadsheetApp.getActiveSpreadsheet();
   
-  // Cari sheet produk dengan toleransi berbagai nama
+  // 1. Cari sheet produk dengan toleransi berbagai nama
   let sheet = ss.getSheetByName("08_PRODUCTS") || 
               ss.getSheetByName("08_PRODUK") || 
               ss.getSheetByName("PRODUCTS") || 
@@ -455,6 +460,7 @@ function getProduk() {
 
   let list = [];
 
+  // 2. Jika sheet ada dan ada datanya, baca dinamis berdasarkan header
   if (sheet && sheet.getLastRow() > 1) {
     let data = sheet.getDataRange().getValues();
     let headers = data[0].map(h => (h || "").toString().toLowerCase().trim());
@@ -495,7 +501,7 @@ function getProduk() {
     }
   }
 
-  // Cadangan Master Produk jika sheet kosong / belum dibuat
+  // 3. Cadangan Master Produk jika sheet kosong / belum dibuat
   if (list.length === 0) {
     list = [
       { id: "PRD-001", nama: "Setelan Jas Formal", kategori: "Setelan", harga: 750000 },
@@ -548,6 +554,7 @@ function getDetailOrderPrint(payload) {
 
   if (!rowOrder) return { status: "error", message: "Nomor order tidak ditemukan." };
 
+  // Ambil nama customer asli manusia
   let custName = "Pelanggan";
   if (sheetCust) {
     let dCust = sheetCust.getDataRange().getValues();

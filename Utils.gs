@@ -30,7 +30,7 @@ function backupDatabaseOtomatis() {
   try {
     let ss = SpreadsheetApp.getActiveSpreadsheet();
     let todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd_HHmm");
-    let backupName = "BACKUP_ERP_TAILOR_" + todayStr;
+    let backupName = "BACKUP_ERP_TAILOR_V2_" + todayStr;
 
     let folders = DriveApp.getFoldersByName(FOLDER_DRIVE_BACKUP);
     let folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER_DRIVE_BACKUP);

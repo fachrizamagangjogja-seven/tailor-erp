@@ -12,6 +12,7 @@ function cekLogin(payload) {
   let inputUser = (payload.username || "").toString().trim().toLowerCase();
   let inputPass = (payload.password || "").toString().trim();
 
+
   let usernameSaja = inputUser.includes("@") ? inputUser.split("@")[0] : inputUser;
 
   for (let i = 1; i < data.length; i++) {
@@ -21,7 +22,7 @@ function cekLogin(payload) {
     let dbAktif = (data[i][4] || "").toString().trim().toLowerCase(); // Kolom E
     let dbPass  = (data[i][5] || "").toString().trim();               // Kolom F
 
-  
+    // Cocokkan username dengan Kolom B (nama) ATAU Kolom C (email)
     let userCocok = (dbNama === inputUser || dbNama === usernameSaja || dbEmail === inputUser);
 
     if (userCocok) {

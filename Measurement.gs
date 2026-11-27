@@ -287,37 +287,56 @@ function hapusUkuran(payload) {
 function cariRiwayatUkuran(payload) {
   let ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheetMeas = ss.getSheetByName(SHEET_MEASUREMENTS);
-  let sheetPersons = ss.getSheetByName(SHEET_ORDER_PERSONS);
   let q = (payload.kataKunci || "").toString().toLowerCase().trim();
 
+  if (!sheetMeas) return { status: "error", message: "Sheet ukuran tidak ditemukan." };
+
   let dMeas = sheetMeas.getDataRange().getValues();
-  let dPers = sheetPersons ? sheetPersons.getDataRange().getValues() : [];
+  if (dMeas.length <= 1) return { status: "error", message: "Data ukuran masih kosong." };
 
+  let headers = dMeas[0]; // Judul kolom baris 1
+
+  // Cari dari baris paling bawah (riwayat yang paling baru)
   for (let i = dMeas.length - 1; i >= 1; i--) {
-    let noOrder = (dMeas[i][2] || "").toString().toLowerCase();
-    let personId = dMeas[i][1];
-    let namaPers = "";
+    let row = dMeas[i];
+    let noOrder = (row[1] || "").toString().toLowerCase(); // Kolom B: person_id / No Order
+    let namaOrang = (row[2] || "").toString();              // Kolom C: nama_orang
 
-    for (let p = 1; p < dPers.length; p++) {
-      if (dPers[p][0] === personId) {
-        namaPers = (dPers[p][3] || "").toString();
-        break;
-      }
-    }
-
-    if (noOrder.includes(q) || namaPers.toLowerCase().includes(q)) {
+    // Cocokkan pencarian dengan nomor order atau nama
+    if (noOrder.includes(q) || namaOrang.toLowerCase().includes(q)) {
       let detail = {};
-      try { detail = JSON.parse(dMeas[i][4] || "{}"); } catch(e) {}
+
+      // Ambil seluruh rincian ukuran dari Kolom H (indeks 7) ke kanan
+      for (let c = 7; c < headers.length; c++) {
+        let colHeader = headers[c].toString().trim();
+        // Lewati kolom tanggal
+        if (colHeader === "created_at" || colHeader === "updated_at") continue;
+
+        let val = row[c];
+        if (val !== "" && val !== undefined && val !== null) {
+          detail[colHeader] = val; // Contoh: "lingkar_pinggang", "lebar_bahu"
+          detail[colHeader.replace(/_/g, ' ')] = val; // Contoh: "lingkar pinggang"
+          detail[colHeader.replace(/_/g, '').toLowerCase()] = val;
+        }
+      }
+
+      // Deteksi kolom catatan jika suatu saat ditambahkan di sheet
+      let idxCatatan = headers.indexOf("catatan");
+      let catatanVal = idxCatatan !== -1 ? row[idxCatatan] : "";
 
       return {
         status: "success",
         data: {
-          nama: namaPers,
-          jenis_baju: dMeas[i][3],
-          ukuran_standar: dMeas[i][5],
+          nama: namaOrang,
+          kategori: row[3] || "Pria",          // Kolom D (Gender / Tipe)
+          jenis_baju: row[4] || "Jas",         // Kolom E (Jas / Kemeja / Celana)
+          ukuran_standar: row[5] || "Custom",  // Kolom F (Custom / S / M / L)
+          satuan: row[6] || "cm",              // Kolom G (Unit)
+          tinggi_badan: row[15] || "",         // Kolom P
+          berat_badan: row[16] || "",          // Kolom Q
           ukuran_detail: detail,
-          catatan: dMeas[i][6],
-          pesan: `Ditemukan riwayat ukuran untuk: ${namaPers}`
+          catatan: catatanVal,                 // Bersih, tidak akan terisi "cm" lagi
+          pesan: `Ditemukan riwayat ukuran untuk: ${namaOrang}`
         }
       };
     }
